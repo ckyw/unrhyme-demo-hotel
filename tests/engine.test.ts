@@ -19,6 +19,10 @@ async function dashboard(
 }
 beforeAll(async () => {
   db = new PGlite();
+  // A new hosted database need not grant EXECUTE to PUBLIC by default.
+  await db.exec(
+    "alter default privileges revoke execute on functions from public",
+  );
   await migrateLocal(db);
   await db.query("select private.refresh_demo('2026-12-13T09:00:00Z')");
 });
@@ -178,21 +182,27 @@ describe("PostgreSQL hospitality engine", () => {
       await db2.close();
     }
   });
-  it("permits visitor reads while denying inserts, updates and generator execution", async () => {
-    await db.exec("set role anon");
-    try {
-      expect((await dashboard()).config).toHaveLength(4);
-      await expect(
-        db.exec("update public.rooms set number='999' where id='hongdae-1'"),
-      ).rejects.toThrow(/permission denied/);
-      await expect(
-        db.exec("insert into public.branches values('x','x',1,'x',1)"),
-      ).rejects.toThrow(/permission denied/);
-      await expect(db.exec("select private.refresh_demo()")).rejects.toThrow(
-        /permission denied/,
-      );
-    } finally {
-      await db.exec("reset role");
-    }
-  });
+  it.each(["anon", "authenticated"])(
+    "permits %s reads while denying writes and generator execution",
+    async (role) => {
+      await db.exec(`set role ${role}`);
+      try {
+        expect((await dashboard()).config).toHaveLength(4);
+        await expect(
+          db.exec("select nextval('public.generation_runs_id_seq')"),
+        ).rejects.toThrow(/permission denied/);
+        await expect(
+          db.exec("update public.rooms set number='999' where id='hongdae-1'"),
+        ).rejects.toThrow(/permission denied/);
+        await expect(
+          db.exec("insert into public.branches values('x','x',1,'x',1)"),
+        ).rejects.toThrow(/permission denied/);
+        await expect(db.exec("select private.refresh_demo()")).rejects.toThrow(
+          /permission denied/,
+        );
+      } finally {
+        await db.exec("reset role");
+      }
+    },
+  );
 });

@@ -1,0 +1,6 @@
+.env*
+.tmp/
+playwright-report/
+test-results/
+supabase/.temp/
+*.tsbuildinfo

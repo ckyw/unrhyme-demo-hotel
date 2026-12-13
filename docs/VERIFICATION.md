@@ -1,5 +1,29 @@
 # 검증 기록
 
+## 공개 운영 배포
+
+2026-12-13 22:08 KST 기준 [공개 도메인](https://unrhyme-demo-hotel.vercel.app)은 로그인 없이 `/overview`로 이동하고 HTTP 200을 반환했다.
+
+- 사용자가 만든 Supabase Free 프로젝트와 Vercel Hobby 프로젝트를 사용했다. GitHub에 변경 사항을 푸시하기 전에 커밋 `4ced57c`와 로컬 변경을 반영한 23개 파일을 Vercel에 직접 배포했다.
+- Supabase SQL Editor에서 기존 대상 객체가 없음을 확인한 다음 두 마이그레이션과 Cron을 적용했다. 초기 생성은 3개 시나리오 각각 68,400객실박으로 성공했다. 두 방문자 역할에서 읽기 허용, 쓰기와 생성기 접근 차단, RLS 적용을 확인했다.
+- Security Advisor 오류·경고 0건, Performance Advisor 오류·경고 0건. 외래 키 인덱스 관련 정보성 제안이 `reservations`에 1건, `room_nights`에 2건 남았다.
+- 첫 운영 배포 `dpl_9MfN8TJS7af283is6K47wrnBTRCT`에서 공개 도메인 대상 Chromium E2E 18개가 모두 통과했다. 1440·768·390px에서 다섯 화면, 필터·상세·CSV, 쓰기 거부와 Supabase 응답을 확인했다.
+- 첫 배포의 API가 미국 동부에서 실행되어 Vercel 프로젝트의 기본 함수 리전을 서울로 지정했다. 같은 소스로 다시 배포한 `dpl_AFggFjvyQex6tQUsBgB2xA67NoCe`의 상태는 READY다. 도메인 전환 후 대시보드와 CSV의 응답 헤더에서 서울 실행을 확인했다. 세 시나리오 품질 검사와 150객실 CSV 조회도 성공했다.
+- `unrhyme-stay-hourly`가 매시간 정각 일정으로 활성화됐다. 첫 두 예약 시각은 2026-12-13 23:00과 2026-12-14 00:00 KST다. 실제 두 정각의 연속 성공 여부는 아직 확인하지 않았다. [검증 SQL](../supabase/verify_deployment.sql)의 두 번째 쿼리로 최근 두 시간의 작업 이력과 생성 이력을 대조할 수 있다.
+
+## 공개 데모 배포 준비
+
+2026-12-13 (Asia/Seoul), Node.js 24.14.0, npm 11.9.0. 원격 `main`의 `4ced57c`에 이 작업공간의 배포 준비 변경을 포함해 검사했다.
+
+- `npm ci`, lint, 타입 검사, Webpack 빌드 통과. `npm audit --omit=dev`에서 보고된 취약점 0건.
+- `npm test` 13개 통과. 기본 함수 실행 권한을 제거한 DB에서 `anon`과 `authenticated` 모두 대시보드를 읽고 쓰기·생성기·이력 시퀀스 접근은 거부됨을 확인했다.
+- `npm start`와 Chromium으로 3개 크기에서 기존 E2E 15개 통과. 운영 도메인 전용 3개 검사는 배포 전이므로 건너뛰었다. 로컬 개요 응답의 보안 헤더도 확인했다.
+- `check:deploy`에서 설정 누락과 비공개 키 형식의 예시 입력은 차단됐다. Supabase RPC 응답을 로컬 PGlite의 합성데이터로 모의했을 때 세 시나리오 모두 통과했다.
+- [검증 SQL](../supabase/verify_deployment.sql)은 PGlite와 모의 Cron 이력에서 권한과 두 정각의 성공을 확인하고 수동 생성·실패 사례를 구분했다.
+- 실제 전용 Supabase 생성과 연결, Data API·Advisors, 호스팅 Cron 두 정각, Vercel 빌드·공개 접속은 아직 확인하지 않았다. [배포 절차](PUBLIC_DEMO.md)를 따른다.
+
+## 최초 구현 검증
+
 검증일: 2026-12-13 (Asia/Seoul). 실제 고객 자료 없이 합성데이터만 사용했습니다.
 
 | 검사                    | 결과      | 확인 내용                                                                    |

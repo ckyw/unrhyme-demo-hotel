@@ -1,6 +1,28 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+test("public domain opens without sign-in and serves current Supabase snapshots", async ({
+  request,
+}) => {
+  test.skip(!process.env.PUBLIC_DEMO_URL, "공개 도메인 전용 검사");
+  const home = await request.get("/");
+  expect(new URL(home.url()).pathname).toBe("/overview");
+  for (const scenario of ["normal", "peak", "ota"]) {
+    const response = await request.get(`/api/dashboard?scenario=${scenario}`, {
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(200);
+    const data = await response.json();
+    expect(data.meta).toMatchObject({ source: "supabase", stale: false });
+    expect(data.quality).toMatchObject({
+      passed: true,
+      totalNights: 68400,
+      totalRooms: 150,
+    });
+    expect(data.runs[0]).toMatchObject({ status: "success", records: 68400 });
+  }
+});
+
 async function ready(page: Page) {
   await expect(page.locator(".data-line")).toContainText("데이터 조회 완료");
 }

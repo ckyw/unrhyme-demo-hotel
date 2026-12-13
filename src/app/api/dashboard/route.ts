@@ -21,8 +21,7 @@ export async function GET(request: NextRequest) {
     console.error("Dashboard database unavailable");
     return NextResponse.json(
       {
-        error:
-          "데이터에 연결할 수 없습니다. 서버 또는 Supabase 연결 설정을 확인해주세요.",
+        error: "데모 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요.",
       },
       { status: 503 },
     );

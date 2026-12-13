@@ -4,6 +4,7 @@
 
 - [PRD](docs/PRD.md)
 - [구현 계획](docs/IMPLEMENTATION_PLAN.md)
+- [공개 데모 배포와 검증](docs/PUBLIC_DEMO.md)
 - 참조 UI: https://tsb-dashboard-demo.vercel.app/
 
 ## 로컬 실행
@@ -40,38 +41,9 @@ npm start
 
 ## Supabase 연결과 시간별 Cron
 
-**이번 구현에서는 클라우드 프로젝트를 만들거나 기존 프로젝트를 변경하지 않았습니다.** 아래는 연결이 승인된 합성데이터 전용 프로젝트에서 수행할 절차입니다. 공개 배포·새 프로젝트·유료 플랜은 별도 승인 후 진행합니다.
+공개 데모는 Supabase 전용 프로젝트와 Vercel을 사용합니다. [배포 절차](docs/PUBLIC_DEMO.md)에 따라 `supabase/migrations/`의 모든 SQL을 파일명 순서대로 적용하고 `supabase/cron.sql`을 실행합니다. 두 정각의 실제 실행은 [검증 SQL](supabase/verify_deployment.sql)로 확인합니다.
 
-1. 전용 프로젝트의 SQL Editor에서 `supabase/migrations/20261213104527_hotel_engine.sql`을 실행합니다. 이 파일은 스키마·고정 재고·RLS·읽기 RPC·비공개 생성기를 설치합니다. 기존 동일 이름 테이블이 있는 프로젝트에 실행하지 마세요.
-2. `.env.example`을 `.env.local`로 복사하고 프로젝트 URL과 publishable key를 해당 로컬 파일에 입력합니다. 실제 값은 저장소·채팅·로그에 남기지 않습니다. `service_role`이나 secret key는 필요하지 않습니다.
-3. SQL Editor에서 `supabase/cron.sql`을 실행합니다. 초기 데이터가 생성되고 `unrhyme-stay-hourly` 작업이 `0 * * * *`로 등록됩니다. 전체 생성은 트랜잭션과 advisory lock으로 보호됩니다.
-4. 앱을 재시작하고 데이터 상태 화면에서 **Supabase 연결**과 최근 성공 이력을 확인합니다.
-5. 브라우저를 닫고 **서로 다른 두 정각의 실제 실행**을 기다린 후 아래 SQL로 확인합니다. 이 절차는 로컬의 가상 시각 테스트와 별개입니다.
-
-```sql
-select scenario, hour, completed_at, status, records
-from public.generation_runs
-order by hour desc, scenario
-limit 12;
-
-select j.jobname, d.status, d.start_time, d.end_time
-from cron.job_run_details d
-join cron.job j on j.jobid = d.jobid
-where j.jobname = 'unrhyme-stay-hourly'
-order by d.start_time desc
-limit 4;
-```
-
-각 시나리오의 `records=68400`, `status='success'`와 최소 두 정각의 이력을 확인합니다. 함수 내부가 품질 실패를 기록하면 Cron SQL 자체는 성공으로 보일 수 있으므로 **generation_runs도 반드시 확인**합니다. Supabase 프로젝트가 일시 중지되면 Cron도 실행되지 않습니다. 서비스의 가용성과 사용량 제한은 사용 중인 플랜에서 확인해야 합니다.
-
-앱 환경변수:
-
-```text
-NEXT_PUBLIC_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-```
-
-Vercel에는 두 값을 환경변수로 등록합니다. `VERCEL` 환경에서 Supabase가 누락되면 로컬 DB로 대체하지 않고 503을 반환합니다. Supabase Cron을 사용하므로 Vercel Cron 설정은 없습니다. 외부 서비스가 없는 로컬 모드를 운영 배포의 자동 갱신으로 보고하지 않습니다.
+로컬에서 전용 DB를 연결할 때는 `.env.example`을 `.env.local`로 복사한 뒤 `NEXT_PUBLIC_SUPABASE_URL`과 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 설정합니다. Vercel은 빌드 전에 `npm run check:deploy`로 세 시나리오의 조회와 품질을 검사합니다. 로컬 전용 `npm run build`에는 클라우드 설정이 필요하지 않습니다.
 
 ## 생성기·권한·복구
 
@@ -92,7 +64,7 @@ select cron.alter_job(
 );
 ```
 
-앱 롤백은 직전 Vercel deployment를 복구합니다. 스키마나 원장을 자동 삭제하는 다운 마이그레이션은 제공하지 않습니다. 로컬 데모 초기화가 필요하면 서버를 먼저 종료하고 재생성 가능한 `.tmp/hotel-db/`만 삭제한 다음 재시작합니다.
+앱 롤백은 [첫 배포와 후속 배포의 중단 절차](docs/PUBLIC_DEMO.md)를 따릅니다. 스키마나 원장을 자동 삭제하는 다운 마이그레이션은 제공하지 않습니다. 로컬 데모 초기화가 필요하면 서버를 먼저 종료하고 재생성 가능한 `.tmp/hotel-db/`만 삭제한 다음 재시작합니다.
 
 ## 검증
 

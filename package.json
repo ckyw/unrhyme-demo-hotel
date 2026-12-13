@@ -12,6 +12,7 @@
     "test:e2e": "playwright test",
     "verify": "npm run lint && npm run typecheck && npm test && npm run build",
     "test:engine": "node --import tsx scripts/check-engine.ts",
+    "check:deploy": "node --import tsx scripts/check-deploy.ts",
     "format:check": "prettier --check src tests scripts docs *.ts *.mjs package.json README.md"
   },
   "dependencies": {

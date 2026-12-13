@@ -265,10 +265,16 @@ export default function Dashboard({ screen }: { screen: Screen }) {
             </button>
           </div>
           <div className="sidebar-source">
-            <span className="status-dot" />{" "}
-            {data?.meta.source === "supabase"
-              ? "Supabase 연결"
-              : "로컬 데모 · 서버 타이머"}
+            <span
+              className={`status-dot ${error || data?.meta.stale ? "warning" : ""}`}
+            />{" "}
+            {error
+              ? "데이터 조회 오류"
+              : !data
+                ? "데이터 조회 중"
+                : data.meta.source === "supabase"
+                  ? "공개 데모 · 합성데이터"
+                  : "로컬 데모 · 서버 타이머"}
           </div>
           <div className="profile">
             <span className="avatar">U</span>
@@ -385,7 +391,7 @@ export default function Dashboard({ screen }: { screen: Screen }) {
             <div className="empty-state">
               <Database size={34} />
               <h2>아직 데이터를 가져오지 못했습니다.</h2>
-              <p>연결 설정을 확인한 뒤 다시 시도해주세요.</p>
+              <p>잠시 후 다시 시도해주세요.</p>
               <button
                 className="button"
                 onClick={() => setRefresh((n) => n + 1)}
@@ -608,8 +614,9 @@ export default function Dashboard({ screen }: { screen: Screen }) {
           <div className="modal-note">
             <Clock3 size={18} />
             <p>
-              데이터는 서버에서 매시간 생성하며 화면은 60초마다 확인합니다. 로컬
-              데모는 서버 프로세스가 실행 중일 때만 갱신됩니다.
+              매시간 정각 기준으로 합성데이터를 만들고 화면은 60초마다 새
+              데이터를 확인합니다. 마지막 갱신 시각은 데이터 상태에서 볼 수
+              있습니다.
             </p>
           </div>
         </Modal>
@@ -1888,7 +1895,7 @@ function Health({
           <p>
             {data.meta.source === "local"
               ? "개발용 내장 PostgreSQL · 서버 프로세스가 실행 중일 때 매시간 갱신"
-              : "Supabase PostgreSQL · 외부 Cron 설정과 실행 이력은 아래 운영 안내에서 확인하세요."}
+              : "Supabase 연결 · 아래 생성 이력에서 선택한 시나리오의 갱신 시각과 결과를 확인하세요."}
           </p>
         </div>
         <button className="button" onClick={onRefresh}>
@@ -1904,7 +1911,7 @@ function Health({
             stamp(data.meta.nextRun),
             data.meta.source === "local"
               ? "로컬 서버 타이머"
-              : "Cron 설정 필요 · 매시간 정각",
+              : "매시간 정각 기준",
           ],
           ["물리 객실 수", `${q.totalRooms}실`, "4개 지점 · 고정 재고"],
           ["원장 레코드", won(q.totalNights), "선택 시나리오 · 456일"],
@@ -1978,8 +1985,8 @@ function Health({
             </div>
             <small>
               {data.meta.source === "local"
-                ? "로컬 DB는 서버 종료 시 자동 갱신이 중단됩니다. Vercel 운영 시 Supabase 연결과 Cron 활성화가 필요합니다."
-                : "현재 화면 조회만으로 Cron 활성화 여부를 보장하지 않습니다. README 절차에 따라 두 번의 실제 예약 실행을 검증하세요."}
+                ? "로컬 서버가 종료되면 자동 갱신이 중단됩니다."
+                : "생성에 실패하면 마지막으로 성공한 데이터를 표시합니다. 기준 시각에서 90분이 지나면 지연 안내가 나타납니다."}
             </small>
           </div>
         </Panel>
