@@ -1,4 +1,19 @@
 import type { NextConfig } from "next";
+
+const publicDemoScreens = [
+  "/overview",
+  "/performance",
+  "/operations",
+  "/profitability",
+  "/data-health",
+];
+const sameOrigin = "'self'";
+const unrhymeOrigin = "https://unrhyme.com";
+const contentSecurityPolicy = (ancestors: string) => ({
+  key: "Content-Security-Policy",
+  value: `frame-ancestors ${ancestors}; object-src 'none'; base-uri 'self'`,
+});
+
 const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
   poweredByHeader: false,
@@ -9,12 +24,15 @@ const config: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          {
-            key: "Content-Security-Policy",
-            value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
-          },
+          contentSecurityPolicy(sameOrigin),
         ],
       },
+      // Last matching header wins. Keep this list explicit so APIs, assets,
+      // and any future screens retain the default same-origin restriction.
+      ...publicDemoScreens.map((source) => ({
+        source,
+        headers: [contentSecurityPolicy(`${sameOrigin} ${unrhymeOrigin}`)],
+      })),
     ];
   },
 };
