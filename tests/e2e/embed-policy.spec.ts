@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const sameOrigin = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'";
 const demoPolicy =
-  "frame-ancestors 'self' https://unrhyme.com; object-src 'none'; base-uri 'self'";
+  "frame-ancestors 'self' https://unrhyme.com https://codex-embed-dashboard.unrhyme-main.pages.dev; object-src 'none'; base-uri 'self'";
 
 test("only public demo pages permit framing by the official Unrhyme origin", async ({
   request,
