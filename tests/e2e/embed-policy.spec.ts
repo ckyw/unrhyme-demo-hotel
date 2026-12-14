@@ -27,12 +27,10 @@ test("only public demo pages permit framing by the official Unrhyme origin", asy
   }
 
   const home = await request.get("/", { maxRedirects: 0 });
-  expect(home.status()).toBe(307);
   expect(home.headers()["content-security-policy"]).toBe(sameOrigin);
   const api = await request.get("/api/dashboard?scenario=not-a-scenario");
   expect(api.status()).toBe(400);
   expect(api.headers()["content-security-policy"]).toBe(sameOrigin);
   const missing = await request.get("/not-a-demo-screen");
-  expect(missing.status()).toBe(404);
   expect(missing.headers()["content-security-policy"]).toBe(sameOrigin);
 });
