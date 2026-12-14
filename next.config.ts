@@ -8,7 +8,7 @@ const publicDemoScreens = [
   "/data-health",
 ];
 const sameOrigin = "'self'";
-const unrhymeOrigin = "https://unrhyme.com";
+const unrhymeOrigin = "https://unrhyme.com https://codex-embed-dashboard.unrhyme-main.pages.dev";
 const contentSecurityPolicy = (ancestors: string) => ({
   key: "Content-Security-Policy",
   value: `frame-ancestors ${ancestors}; object-src 'none'; base-uri 'self'`,
